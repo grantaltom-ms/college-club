@@ -9,7 +9,7 @@ import { listJump, listSize, quarterVsYearAgo, weeklyByQuarter, fmtPct, type Ema
 import { latestMonth, monthLabel, reconciliationFlags } from "@/lib/membership";
 import { changePct, yearToDate, type ShellData } from "@/lib/shells";
 import type { ReservationData } from "@/lib/reservations";
-import { bookingYearOverYear, fmtInt, headline, multiBooking, yearOverYear } from "@/lib/stats";
+import { bookingYearOverYear, fmtInt, headline, workFromClub, workPeriodRange, yearOverYear } from "@/lib/stats";
 import { fmtChange, storyLines } from "@/lib/summary";
 import type { DashboardData, MembershipData } from "@/lib/types";
 
@@ -104,7 +104,7 @@ function Summary({
   reservations: JsonState<ReservationData>;
 }) {
   const h = headline(data.members);
-  const mb = multiBooking(data.members);
+  const wfc = workFromClub(data.members);
   const door = yearOverYear(data.door);
   const bookings = bookingYearOverYear(data.totals);
 
@@ -216,9 +216,17 @@ function Summary({
           <StatCard
             testId="card-work"
             area="Working from the club"
-            value={fmtInt(mb.workFromClub)}
-            lead={`members often book more than once a day, on weekday daytimes or evenings (${mb.workFromClubShareOfAll}% of members).`}
-            detail="A good estimate from July to September reservations and door times, not an exact count."
+            value={wfc.loaded ? fmtInt(wfc.working) : "–"}
+            lead={
+              wfc.loaded
+                ? `members work from the club once a week or more (${wfc.workingShareOfAll}% of members). ${fmtInt(wfc.often)} of them do it twice a week or more.`
+                : "The work-day figures have not been loaded yet."
+            }
+            detail={
+              data.workPeriod
+                ? `Weekday visits between 8 am and 5 pm with no gym or boat booking, plus work space and club room bookings, ${workPeriodRange(data.workPeriod)}. An estimate, not an exact count.`
+                : "Weekday visits between 8 am and 5 pm with no gym or boat booking, plus work space and club room bookings. An estimate, not an exact count."
+            }
             href="/visits"
             linkText="Visits"
           />

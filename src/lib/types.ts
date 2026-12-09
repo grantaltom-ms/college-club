@@ -28,6 +28,12 @@ export interface Member {
   weekendShare: number | null;
   /** Shared account for two or more people (name like "A & B"), so double bookings are expected. */
   household: boolean;
+  /**
+   * Average work days a week over the measured weeks (see `DashboardData.workPeriod`). A work day is a weekday
+   * with a work space or club room booking that overlaps 8am to 5pm, or a front-door arrival between 8am and 5pm
+   * with no gym, boat or dock booking that day. Null when the figure has not been loaded for this member.
+   */
+  workDaysPerWeek: number | null;
   lastVisit: string | null;
   /** True when the member has their own Brivo door fob. */
   ownFob: boolean;
@@ -214,6 +220,8 @@ export interface DashboardData {
   members: Member[];
   /** Where the member list comes from, and the day it was taken. */
   roster: { source: string; asOf: string | null };
+  /** The weeks the work-day figures cover (a Monday to a Sunday), or null when they have not been loaded. */
+  workPeriod: { from: string; through: string } | null;
   /** iCrew bookings per day, all accounts (from `club_totals`). */
   totals: ClubTotal[];
   door: DoorPattern;

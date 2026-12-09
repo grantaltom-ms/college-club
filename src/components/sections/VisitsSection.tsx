@@ -6,7 +6,7 @@ import { WithData } from "@/components/DataProvider";
 import { StackedBarChart } from "@/components/StackedBarChart";
 import { useElementWidth } from "@/components/useElementWidth";
 import { formatDay } from "@/lib/dates";
-import { BAND_COLORS, BAND_LABELS, bandSummary, dataRange, fmtInt, headline, multiBooking, OFTEN_EXTRA_BOOKINGS, percent, quietByJoined, visitsByType } from "@/lib/stats";
+import { BAND_COLORS, BAND_LABELS, bandSummary, dataRange, fmtInt, headline, percent, quietByJoined, visitsByType, WORK_DAYS_OFTEN, WORK_DAYS_WEEKLY, workFromClub, workPeriodRange } from "@/lib/stats";
 import { BAND_ORDER, type DashboardData } from "@/lib/types";
 
 const SERIES_COLORS = BAND_ORDER.map((b) => BAND_COLORS[b]);
@@ -24,7 +24,8 @@ export function VisitsSection() {
 function Visits({ data }: { data: DashboardData }) {
   const rows = bandSummary(data.members);
   const h = headline(data.members);
-  const mb = multiBooking(data.members);
+  const wfc = workFromClub(data.members);
+  const workWeeks = data.workPeriod ? workPeriodRange(data.workPeriod) : null;
   const widest = Math.max(1, ...rows.map((r) => r.members));
   const types = visitsByType(data.members);
   const cohorts = quietByJoined(data.members, data.dataThrough);
@@ -160,33 +161,36 @@ function Visits({ data }: { data: DashboardData }) {
           <CohortChart cohorts={cohorts} />
         </ChartCard>
 
-        <section className="card" aria-labelledby="multi-title" data-testid="multi-booking">
+        <section className="card" aria-labelledby="work-title" data-testid="work-from-club">
           <div className="card-head">
             <div>
-              <h2 className="card-title" id="multi-title">
-                {fmtInt(mb.workFromClub)} members seem to use the club as a place to work
+              <h2 className="card-title" id="work-title">
+                {wfc.loaded
+                  ? `${fmtInt(wfc.working)} members work from the club once a week or more`
+                  : "Who works from the club has not been loaded yet"}
               </h2>
-              <p className="card-sub">
-                They often book more than once in a day, and come on weekday daytimes or evenings. That is{" "}
-                {mb.workFromClubShareOfAll}% of all {fmtInt(mb.total)} members. Reservations from July to September.
-              </p>
+              {wfc.loaded && (
+                <p className="card-sub">
+                  That is {wfc.workingShareOfAll}% of all {fmtInt(wfc.total)} members.{workWeeks ? ` Weeks of ${workWeeks}.` : ""}
+                </p>
+              )}
             </div>
           </div>
-          <p className="multi-line" data-testid="multi-wfc">
-            More broadly, <strong data-testid="multi-share">{mb.multiDayShare}%</strong> of members who booked (
-            {fmtInt(mb.multiDay)} of {fmtInt(mb.booked)}) booked more than once on at least one day.
-          </p>
+          {wfc.loaded && (
+            <p className="multi-line" data-testid="work-often">
+              <strong data-testid="work-often-count">{fmtInt(wfc.often)}</strong> of them work from the club twice a week or
+              more.
+            </p>
+          )}
           <details className="how">
             <summary>How we tell</summary>
             <p>
-              The reservation export has no start times, so a member counts as booking more than once in a day
-              when they have more reservation rows than booking days. Each row is one reservation of any kind
-              (a shell, the gym, a dock space, a room, a work space, and so on). {fmtInt(mb.often)} do it often ({OFTEN_EXTRA_BOOKINGS}{" "}
-              or more extra rows from July to September). We set aside{" "}
-              {fmtInt(mb.earlyBirds)} who mostly arrive 4 to 8 am (rowers booking two boats), {fmtInt(mb.households)}{" "}
-              shared accounts for two people, and {fmtInt(mb.unknown)} with no door data. Extra rows can also be two
-              different bookings on the same day, so this is a good estimate, not a count. A day with one or more
-              bookings counts as one visit everywhere else on this page.
+              A work day is a weekday when a member either booked a work space or the club room for a time between 8 am
+              and 5 pm, or came through the front door between 8 am and 5 pm and had no gym, boat or dock booking that
+              day. A member who averages {WORK_DAYS_WEEKLY} work day a week or more counts as working from the club, and{" "}
+              {WORK_DAYS_OFTEN} a week or more as doing it often. The front door records people coming in, not going
+              out, so this cannot tell how long anyone stayed, and someone who uses the gym without booking it looks the
+              same as someone at a desk. It is a good estimate, not a count.
             </p>
           </details>
         </section>

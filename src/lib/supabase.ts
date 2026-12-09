@@ -31,6 +31,10 @@ interface MemberRow {
   icrew_bookings_jul_sep?: number | null;
   door_share_early_4to8am?: number | string | null;
   door_share_weekend?: number | string | null;
+  /** Added Dec 2026 (db/members.sql). Missing on a table that has not been extended yet, which reads as not loaded. */
+  work_days_per_week?: number | string | null;
+  work_days_from?: string | null;
+  work_days_through?: string | null;
   last_visit: string | null;
   own_brivo_fob: boolean;
   joined: string | null;
@@ -124,6 +128,7 @@ export function toMember(r: MemberRow): Member {
     earlyShare: share(r.door_share_early_4to8am),
     weekendShare: share(r.door_share_weekend),
     household: isHouseholdName(r.member_name),
+    workDaysPerWeek: share(r.work_days_per_week),
     lastVisit: r.last_visit,
     ownFob: r.own_brivo_fob,
     joined: r.joined,
@@ -179,6 +184,12 @@ export function toDoorMonth(r: MonthRow): DoorMonth {
   };
 }
 
+/** The weeks the work-day figures cover: every loaded row carries the same two dates. */
+export function workPeriodOf(rows: Pick<MemberRow, "work_days_from" | "work_days_through">[]): { from: string; through: string } | null {
+  const row = rows.find((r) => r.work_days_from && r.work_days_through);
+  return row ? { from: row.work_days_from as string, through: row.work_days_through as string } : null;
+}
+
 export async function loadLiveData(cfg: { url: string; key: string }): Promise<DashboardData> {
   const [memberRows, qbRows, totalRows, periodRows, cellRows, monthRows] = await Promise.all([
     fetchAll<MemberRow>(cfg, "members", "member_name.asc"),
@@ -201,6 +212,7 @@ export async function loadLiveData(cfg: { url: string; key: string }): Promise<D
     dataThrough,
     members: roster.members,
     roster: { source: ROSTER_SOURCE, asOf: roster.asOf },
+    workPeriod: workPeriodOf(memberRows),
     totals: totalRows.map(toTotal),
     door: {
       periods: periodRows.map(toPeriod),
