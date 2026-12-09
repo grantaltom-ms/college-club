@@ -20,6 +20,7 @@ function member(name: string, monthly: number[], overrides: Partial<Member> = {}
     earlyShare: null,
     weekendShare: visitDays > 0 ? 0.2 : null,
     household: false,
+    workDaysPerWeek: null,
     lastVisit: lastIdx < 0 ? null : `2026-${String(lastIdx + 1).padStart(2, "0")}-15`,
     ownFob: true,
     joined: "2019-10-18",

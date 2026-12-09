@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { sampleData } from "../../src/lib/sample";
-import { headline, OFTEN_EXTRA_BOOKINGS, quietByJoined, visitsByType } from "../../src/lib/stats";
+import { headline, quietByJoined, visitsByType, workFromClub } from "../../src/lib/stats";
 import { chooseFromNavMenu, mockDashboard } from "./helpers";
 
 const sample = sampleData();
@@ -42,18 +42,16 @@ test("shows a plain error and recovers when the data fails to load", async ({ pa
 
 test("the work-from-the-club card leads with the count and keeps its method one click away, across repeated visits", async ({ page }) => {
   await page.goto("/visits");
-  const tile = page.getByTestId("multi-booking");
-  await expect(tile.getByRole("heading", { name: /^\d+ members seem to use the club as a place to work$/ })).toBeVisible();
-  const first = await page.getByTestId("multi-share").innerText();
-  expect(first).toMatch(/^\d+%$/);
-  const how = tile.getByText("The reservation export has no start times");
+  const tile = page.getByTestId("work-from-club");
+  const heading = tile.getByRole("heading", { name: /^\d+ members work from the club once a week or more$/ });
+  await expect(heading).toBeVisible();
+  const expected = workFromClub(sample.members);
+  await expect(heading).toHaveText(`${expected.working} members work from the club once a week or more`);
+  await expect(page.getByTestId("work-often-count")).toHaveText(String(expected.often));
+  await expect(tile).toContainText("Weeks of Sep 7 – Dec 6, 2026.");
+  const how = tile.getByText("A work day is a weekday when a member either booked a work space");
   await expect(how).toBeHidden();
-  await tile.getByText("How we tell").click();
-  await expect(how).toBeVisible();
-  await expect(tile).toContainText(`${OFTEN_EXTRA_BOOKINGS} or more extra rows`);
-  await tile.getByText("How we tell").click();
-  await expect(how).toBeHidden();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await tile.getByText("How we tell").click();
     await expect(how).toBeVisible();
     await tile.getByText("How we tell").click();
@@ -64,8 +62,29 @@ test("the work-from-the-club card leads with the count and keeps its method one 
     await chooseFromNavMenu(page, "Usage", "Timing", /\/timing$/);
     await expect(page.getByRole("heading", { level: 1, name: "When people come." })).toBeVisible();
     await chooseFromNavMenu(page, "Usage", "Visits", /\/visits$/);
-    await expect(page.getByTestId("multi-share")).toHaveText(first);
+    await expect(page.getByTestId("work-often-count")).toHaveText(String(expected.often));
   }
+});
+
+test("the work-from-the-club card says so when the work-day figures are not loaded, and the Summary card agrees", async ({ page }) => {
+  const data = sample;
+  const bare = { ...data, workPeriod: null, members: data.members.map((m) => ({ ...m, workDaysPerWeek: null })) };
+  await page.route("**/api/dashboard", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(bare) }));
+  await page.goto("/visits");
+  const tile = page.getByTestId("work-from-club");
+  await expect(tile.getByRole("heading", { name: "Who works from the club has not been loaded yet" })).toBeVisible();
+  await expect(page.getByTestId("work-often")).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByTestId("card-work")).toContainText("The work-day figures have not been loaded yet.");
+});
+
+test("the Summary's working-from-the-club card shows the same count as Visits", async ({ page }) => {
+  const expected = workFromClub(sample.members);
+  await page.goto("/");
+  const card = page.getByTestId("card-work");
+  await expect(card).toContainText(`members work from the club once a week or more (${expected.workingShareOfAll}% of members)`);
+  await expect(card).toContainText(`${expected.often} of them do it twice a week or more.`);
+  await expect(card).toContainText("Sep 7 – Dec 6, 2026");
 });
 
 test("the membership-type chart shows a bar for each type with its under-once-a-month share, and switches to a table and back repeatedly", async ({ page }) => {

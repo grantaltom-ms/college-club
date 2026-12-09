@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isHouseholdName, loadLiveData, loadShells, toCell, toDoorMonth, toFinanceMonth, toMember, toMembershipMonth, toPeriod, toPromotedEvent, toShellData, toTotal, type ShellRow } from "./supabase";
+import { isHouseholdName, loadLiveData, loadShells, toCell, toDoorMonth, toFinanceMonth, toMember, toMembershipMonth, toPeriod, toPromotedEvent, toShellData, toTotal, workPeriodOf, type ShellRow } from "./supabase";
 
 describe("database rows to dashboard data", () => {
   it("maps a members row, turning blanks into zeros and keeping dates", () => {
@@ -111,6 +111,17 @@ describe("multi-booking fields", () => {
     expect(m.earlyShare).toBe(0.25);
     expect(m.weekendShare).toBe(0.1);
     expect(m.household).toBe(true);
+  });
+  it("reads the work-day average, and a table without the column as not loaded", () => {
+    expect(toMember(base).workDaysPerWeek).toBeNull();
+    expect(toMember({ ...base, work_days_per_week: null }).workDaysPerWeek).toBeNull();
+    expect(toMember({ ...base, work_days_per_week: "2.38" }).workDaysPerWeek).toBe(2.38);
+    expect(toMember({ ...base, work_days_per_week: 0 }).workDaysPerWeek).toBe(0);
+  });
+  it("takes the weeks covered from any loaded row", () => {
+    expect(workPeriodOf([])).toBeNull();
+    expect(workPeriodOf([{}, { work_days_from: null, work_days_through: null }])).toBeNull();
+    expect(workPeriodOf([{}, { work_days_from: "2026-09-07", work_days_through: "2026-12-06" }])).toEqual({ from: "2026-09-07", through: "2026-12-06" });
   });
   it("spots shared account names only", () => {
     expect(isHouseholdName("Chris/Bridget Backschies")).toBe(true);
