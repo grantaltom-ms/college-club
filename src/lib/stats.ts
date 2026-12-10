@@ -201,70 +201,48 @@ export function quietByJoined(members: Member[], through: string): CohortRow[] {
   });
 }
 
-/* ---------- Several reservations in one day ---------- */
+/* ---------- Working from the club ---------- */
 
-/**
- * Extra reservation rows (bookings minus booking days), July to September, that
- * mark a repeat habit rather than a one-off.
- *
- * Five extras was "often" when a row was a boat or a class. The Details baseline
- * counts every reservation ID, every item type, so a shell, a gym visit and a
- * work space on one day are two extras. Those extras run about eight times higher,
- * and five times eight (40) is that same habit on the new count.
- */
-export const OFTEN_EXTRA_BOOKINGS = 5 * 8;
+/** Work days a week, on average, that count as working from the club (Grant, Dec 9, 2026). */
+export const WORK_DAYS_WEEKLY = 1;
+/** Work days a week, on average, that count as working from the club often (Grant, Dec 9, 2026). */
+export const WORK_DAYS_OFTEN = 2;
 
-export interface MultiBooking {
+export interface WorkFromClub {
   total: number;
-  /** Members with at least one booking in the period. */
-  booked: number;
-  /** Booked 2+ times on at least one day. */
-  multiDay: number;
-  multiDayShare: number;
-  /** Did it often: at least OFTEN_EXTRA_BOOKINGS extra bookings. */
+  /** False when no member has a work-day figure yet: the columns are not loaded. */
+  loaded: boolean;
+  /** Average WORK_DAYS_WEEKLY or more work days a week. Includes `often`. */
+  working: number;
+  /** Average WORK_DAYS_OFTEN or more work days a week. */
   often: number;
-  /** Often, weekday daytime or evening door pattern, not a shared account. */
-  workFromClub: number;
-  workFromClubShareOfBooked: number;
-  workFromClubShareOfAll: number;
-  /** Often, but mostly early-morning arrivals (rowers booking two boats). */
-  earlyBirds: number;
-  /** Shared accounts that book twice for two people. */
-  households: number;
-  /** Often, but no door data, so we can't tell. */
-  unknown: number;
+  workingShareOfAll: number;
 }
 
 /**
- * The reservation export has no start times, so "more bookings than booking days" is the only
- * way to see someone reserved more than one thing in a day. Each booking is one reservation ID
- * of any item type, including the gym, so several amenities on the same day count as several extras.
- * Door-time shares then separate people who seem to be working from the club from
- * early-morning rowers and shared accounts.
+ * Who works from the club. A work day is worked out per member before the data is loaded (it needs door times and
+ * each reservation's type, which the dashboard does not hold): a weekday with a work space or club room booking that
+ * overlaps 8am to 5pm, or a front-door arrival between 8am and 5pm with no gym, boat or dock booking that day.
+ * This only sorts members by their weekly average.
  */
-export function multiBooking(members: Member[]): MultiBooking {
-  const booked = members.filter((m) => m.bookingDays > 0);
-  const extra = (m: Member) => m.bookings - m.bookingDays;
-  const multiDay = booked.filter((m) => extra(m) > 0);
-  const often = multiDay.filter((m) => extra(m) >= OFTEN_EXTRA_BOOKINGS);
-  const households = often.filter((m) => m.household);
-  const rest = often.filter((m) => !m.household);
-  const known = rest.filter((m) => m.earlyShare !== null && m.weekendShare !== null);
-  const earlyBirds = known.filter((m) => (m.earlyShare as number) >= 0.5);
-  const workFromClub = known.filter((m) => (m.earlyShare as number) < 0.5 && (m.weekendShare as number) < 0.5);
+export function workFromClub(members: Member[]): WorkFromClub {
+  const known = members.filter((m) => m.workDaysPerWeek !== null);
+  const working = known.filter((m) => (m.workDaysPerWeek as number) >= WORK_DAYS_WEEKLY);
+  const often = working.filter((m) => (m.workDaysPerWeek as number) >= WORK_DAYS_OFTEN);
   return {
     total: members.length,
-    booked: booked.length,
-    multiDay: multiDay.length,
-    multiDayShare: percent(multiDay.length, booked.length),
+    loaded: known.length > 0,
+    working: working.length,
     often: often.length,
-    workFromClub: workFromClub.length,
-    workFromClubShareOfBooked: percent(workFromClub.length, booked.length),
-    workFromClubShareOfAll: percent(workFromClub.length, members.length),
-    earlyBirds: earlyBirds.length,
-    households: households.length,
-    unknown: rest.length - known.length,
+    workingShareOfAll: percent(working.length, members.length),
   };
+}
+
+/** "Sep 7 – Dec 6, 2026" for the weeks the work-day figures cover. */
+export function workPeriodRange(period: { from: string; through: string }): string {
+  return period.from.slice(0, 4) === period.through.slice(0, 4)
+    ? `${formatDay(period.from)} – ${formatDay(period.through, true)}`
+    : `${formatDay(period.from, true)} – ${formatDay(period.through, true)}`;
 }
 
 /* ---------- When people come ---------- */

@@ -95,7 +95,7 @@ function buildMembers(): Member[] {
       const [lo, hi] = BAND_DAYS[band];
       const visitDays = lo + Math.floor(rand() * (hi - lo + 1));
       const ownFob = rand() < 0.88;
-      const monthly = Array<number>(11).fill(0);
+      const monthly = Array<number>(12).fill(0);
       for (let d = 0; d < visitDays; d++) monthly[Math.floor(rand() * 9)] += 1;
       const first = FIRST[n % FIRST.length];
       const last = LAST[Math.floor(n / FIRST.length) % LAST.length];
@@ -120,13 +120,15 @@ function buildMembers(): Member[] {
         earlyShare: !doorOnly && ownFob && visitDays > 0 ? Math.round(rand2() * 100) / 100 : null,
         weekendShare: !doorOnly && ownFob && visitDays > 0 ? Math.round(rand2() * 60) / 100 : null,
         household: rand2() < 0.03,
+        // No random draw, so the rest of the sample never shifts: a few regulars work from the club.
+        workDaysPerWeek: band === "4+/month" ? (n % 11 === 0 ? 2.4 : n % 11 === 1 ? 1.2 : n % 11 === 2 ? 0.6 : 0) : 0,
         lastVisit: visitDays === 0 ? null : dayOffset(DATA_THROUGH, Math.floor(rand() * (band === "4+/month" ? 70 : 200))),
         ownFob: doorOnly || ownFob,
         joined: created,
         memberType: types[n],
         qbCreatedOn: created,
         notStarted,
-        monthly: doorOnly ? Array<number>(11).fill(0) : monthly,
+        monthly: doorOnly ? Array<number>(12).fill(0) : monthly,
       });
       n += 1;
     }
@@ -199,6 +201,7 @@ export function sampleData(): DashboardData {
     dataThrough: DATA_THROUGH,
     members: buildMembers(),
     roster: { source: "QuickBooks member list", asOf: "2026-10-21" },
+    workPeriod: { from: "2026-09-07", through: "2026-12-06" },
     totals: buildTotals(),
     door: buildDoor(),
   };

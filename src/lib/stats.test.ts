@@ -18,9 +18,11 @@ import {
   quietByJoined,
   visitsByType,
   monthComparison,
-  multiBooking,
+  workFromClub,
+  workPeriodRange,
+  WORK_DAYS_OFTEN,
+  WORK_DAYS_WEEKLY,
   monthSeries,
-  OFTEN_EXTRA_BOOKINGS,
   percent,
   weekdaySeries,
   yearOverYear,
@@ -41,6 +43,7 @@ function member(overrides: Partial<Member>): Member {
     earlyShare: 0.2,
     weekendShare: 0.1,
     household: false,
+    workDaysPerWeek: 0,
     lastVisit: "2026-09-01",
     ownFob: true,
     joined: null,
@@ -317,51 +320,40 @@ describe("reservation views", () => {
   });
 });
 
-describe("multiBooking", () => {
-  // Exactly on the habit bar: weekday daytime door pattern, not a shared account.
-  const wfc = { bookingDays: 40, bookings: 40 + OFTEN_EXTRA_BOOKINGS, earlyShare: 0.1, weekendShare: 0.1 };
-  it("counts members who booked twice in a day and the work-from-club pattern", () => {
+describe("workFromClub", () => {
+  it("counts members at one work day a week or more, and those at two or more among them", () => {
     const members = [
-      member({ bookingDays: 0, bookings: 0 }),
-      member({ bookingDays: 5, bookings: 5 }),
-      member({ bookingDays: 5, bookings: 7 }),
-      member({ bookingDays: 40, bookings: 40 + OFTEN_EXTRA_BOOKINGS - 1, earlyShare: 0.1, weekendShare: 0.1 }),
-      member(wfc),
-      member({ ...wfc, earlyShare: 0.5 }),
-      member({ ...wfc, weekendShare: 0.5 }),
-      member({ ...wfc, household: true }),
-      member({ ...wfc, earlyShare: null, weekendShare: null }),
+      member({ workDaysPerWeek: null }),
+      member({ workDaysPerWeek: 0 }),
+      member({ workDaysPerWeek: 0.99 }),
+      member({ workDaysPerWeek: 1 }),
+      member({ workDaysPerWeek: 1.99 }),
+      member({ workDaysPerWeek: 2 }),
+      member({ workDaysPerWeek: 4.5 }),
+      member({ workDaysPerWeek: 0.3 }),
     ];
-    const r = multiBooking(members);
-    expect(r).toMatchObject({ total: 9, booked: 8, multiDay: 7, often: 5, workFromClub: 1, earlyBirds: 1, households: 1, unknown: 1 });
-    expect(r.multiDayShare).toBe(88);
-    // The weekend-daytime member is often, and is in none of the named groups.
-    expect(r.earlyBirds + r.workFromClub + r.households + r.unknown).toBe(r.often - 1);
+    const r = workFromClub(members);
+    expect(r).toEqual({ total: 8, loaded: true, working: 4, often: 2, workingShareOfAll: 50 });
   });
-  it("keeps the habit bar at 40 extra rows, one short of it is not often", () => {
-    // Five extras was "often" on the boat-and-class export. Counting every reservation ID
-    // multiplies those extras by about eight, so the same habit is 40.
-    expect(OFTEN_EXTRA_BOOKINGS).toBe(40);
-    expect(OFTEN_EXTRA_BOOKINGS).toBe(5 * 8);
-    const shares = { earlyShare: 0.1, weekendShare: 0.1 };
-    const once = member({ bookingDays: 20, bookings: 21, ...shares });
-    const shy = member({ bookingDays: 20, bookings: 20 + OFTEN_EXTRA_BOOKINGS - 1, ...shares });
-    const habit = member({ bookingDays: 20, bookings: 20 + OFTEN_EXTRA_BOOKINGS, ...shares });
-    expect(multiBooking([once])).toMatchObject({ multiDay: 1, often: 0, workFromClub: 0 });
-    expect(multiBooking([shy])).toMatchObject({ multiDay: 1, often: 0, workFromClub: 0 });
-    expect(multiBooking([habit])).toMatchObject({ multiDay: 1, often: 1, workFromClub: 1 });
-    // The old bar of 5 extras is a one-off under the details count, not a habit.
-    const oldBar = member({ bookingDays: 20, bookings: 25, ...shares });
-    expect(multiBooking([oldBar])).toMatchObject({ multiDay: 1, often: 0, workFromClub: 0 });
+  it("keeps the bars at one and two work days a week", () => {
+    expect(WORK_DAYS_WEEKLY).toBe(1);
+    expect(WORK_DAYS_OFTEN).toBe(2);
   });
-  it("is stable on repeated use and with no bookings", () => {
-    expect(multiBooking([])).toMatchObject({ booked: 0, multiDayShare: 0, workFromClub: 0 });
-    const a = multiBooking(data.members);
-    for (let i = 0; i < 5; i++) expect(multiBooking(data.members)).toEqual(a);
-    expect(a.workFromClub).toBeLessThanOrEqual(a.often);
-    expect(a.multiDay).toBeLessThanOrEqual(a.booked);
-    // Sample extras stay under the details-era bar, so the invented club does not look like a habit.
-    expect(a.often).toBe(0);
+  it("says the figures are not loaded when no member has one, and never counts those members", () => {
+    expect(workFromClub([])).toEqual({ total: 0, loaded: false, working: 0, often: 0, workingShareOfAll: 0 });
+    expect(workFromClub([member({ workDaysPerWeek: null }), member({ workDaysPerWeek: null })])).toMatchObject({ loaded: false, working: 0, often: 0 });
+  });
+  it("is stable on repeated use, and the sample has both groups", () => {
+    const a = workFromClub(data.members);
+    for (let i = 0; i < 5; i++) expect(workFromClub(data.members)).toEqual(a);
+    expect(a.loaded).toBe(true);
+    expect(a.often).toBeGreaterThan(0);
+    expect(a.working).toBeGreaterThan(a.often);
+    expect(a.working).toBeLessThan(a.total);
+  });
+  it("writes the weeks covered", () => {
+    expect(workPeriodRange({ from: "2026-09-07", through: "2026-12-06" })).toBe("Sep 7 – Dec 6, 2026");
+    expect(workPeriodRange({ from: "2026-12-07", through: "2027-03-07" })).toBe("Dec 7, 2026 – Mar 7, 2027");
   });
 });
 

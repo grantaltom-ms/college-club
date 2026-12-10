@@ -16,6 +16,7 @@ function usage(name: string, overrides: Partial<Member> = {}): Member {
     earlyShare: 0.2,
     weekendShare: 0.1,
     household: false,
+    workDaysPerWeek: null,
     lastVisit: "2026-09-01",
     ownFob: true,
     joined: "2024-01-01",

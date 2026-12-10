@@ -42,7 +42,7 @@ export function bandFor(visitsPerMonth: number, visitDays: number): Band {
 
 const squash = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 
-const EMPTY_MONTHS = () => Array<number>(11).fill(0);
+const EMPTY_MONTHS = () => Array<number>(12).fill(0);
 
 export interface Roster {
   members: Member[];
@@ -99,6 +99,7 @@ export function buildRoster(qb: QbRow[], usage: Member[], through: string): Rost
         earlyShare: null,
         weekendShare: null,
         household: false,
+        workDaysPerWeek: null,
         lastVisit: null,
         ownFob: true,
         monthly: EMPTY_MONTHS(),
@@ -117,6 +118,7 @@ export function buildRoster(qb: QbRow[], usage: Member[], through: string): Rost
         earlyShare: null,
         weekendShare: null,
         household: false,
+        workDaysPerWeek: null,
         lastVisit: null,
         ownFob: false,
         monthly: EMPTY_MONTHS(),
