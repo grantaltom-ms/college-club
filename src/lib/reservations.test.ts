@@ -180,6 +180,9 @@ describe("type groups", () => {
     expect(groupType("Kayak")).toBe("Kayak & Paddle Board");
     expect(groupType("Work Space")).toBe("Room & Work Space");
     expect(groupType("Shell")).toBe("Shell");
+    // iCrew renamed the cardio machines in late 2026; old and new names are one type on the page.
+    expect(groupType("Cardio Space")).toBe("Fitness");
+    expect(groupType("Fitness")).toBe("Fitness");
     expect(data.types).not.toContain("Other");
   });
   it("names what drives the peak and what leads a set of buckets", async () => {

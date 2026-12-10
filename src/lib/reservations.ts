@@ -19,13 +19,15 @@ export const TYPE_ORDER = ["Gym Space", "Dock Space", "Shell", "Kayak & Paddle B
 
 /**
  * iCrew types that the page shows together under one name (Grant, Nov 12): kayaks with paddle boards,
- * and the club room with work space. Any other type keeps its own name.
+ * and the club room with work space. iCrew renamed the cardio machines from "Fitness" to "Cardio Space"
+ * in late 2026; both read as Fitness. Any other type keeps its own name.
  */
 export const TYPE_GROUPS: Record<string, string> = {
   Kayak: "Kayak & Paddle Board",
   "Paddle Board": "Kayak & Paddle Board",
   "Room Space": "Room & Work Space",
   "Work Space": "Room & Work Space",
+  "Cardio Space": "Fitness",
 };
 
 export const groupType = (itemType: string) => TYPE_GROUPS[itemType] ?? itemType;

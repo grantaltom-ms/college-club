@@ -9,6 +9,10 @@
 alter table public.members add column if not exists visit_days_2026_10 integer;
 alter table public.members add column if not exists visit_days_2026_11 integer;
 
+-- Dec 2026: December visit days (the first load covers Dec 1 to 9, a part month).
+-- A table without the column reads as no visits in December.
+alter table public.members add column if not exists visit_days_2026_12 integer;
+
 -- Dec 2026: who works from the club. A work day is a weekday with a work space or club room
 -- booking that overlaps 8am to 5pm, or a front-door arrival between 8am and 5pm with no gym,
 -- boat or dock booking that day. The figures are worked out from the door log and the
