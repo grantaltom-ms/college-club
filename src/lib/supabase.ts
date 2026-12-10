@@ -52,6 +52,8 @@ interface MemberRow {
   /** Added Nov 2026 (db/members.sql). Missing on a table that has not been extended yet, which reads as no visits. */
   visit_days_2026_10?: number | null;
   visit_days_2026_11?: number | null;
+  /** Added Dec 2026 (db/members.sql): December visit days. Missing on a table without the column reads as no visits. */
+  visit_days_2026_12?: number | null;
 }
 
 interface TotalRow {
@@ -147,6 +149,7 @@ export function toMember(r: MemberRow): Member {
       r.visit_days_2026_09,
       r.visit_days_2026_10,
       r.visit_days_2026_11,
+      r.visit_days_2026_12,
     ].map((v) => v ?? 0),
   };
 }
