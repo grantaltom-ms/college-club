@@ -136,6 +136,14 @@ Grant (Dec 9) replaced the old "books more than once a day" guess (`multiBooking
 - **Known limits (said on the card):** the door records arrivals only, so not how long anyone stayed; someone who uses the gym without booking it looks like someone at a desk; iCrew nicknames have to be mapped to door names before counting, or arrivals are over-counted.
 - **Tests:** `workFromClub` and `workPeriodRange` in `src/lib/stats.test.ts`, the row mapper in `src/lib/supabase.test.ts`, and `tests/e2e/visits.spec.ts` (the count, the method one click away, repeated visits, the not-loaded message, the Summary card agreeing).
 
+## Keeping the free database awake (Dec 18; a dashboard helper)
+
+Supabase emailed (Dec 18) that the club's free project `hgjcnuwxhemynnvsnmou` would be paused after more than 7 days of low activity. Grant chose a free daily check-in over upgrading to Pro.
+
+- `/api/keep-awake` (`src/app/api/keep-awake/route.ts`, `src/lib/keep-awake.ts`) reads one row of `door_periods` with the server key and answers only whether the database answered (200) or not (502). Public on purpose: it passes nothing on, so there is no secret to set.
+- **Two callers:** a Vercel cron in `vercel.json` (daily, 15:00 UTC) and a backup GitHub Actions workflow, `.github/workflows/keep-database-awake.yml` (daily, 03:30 UTC, plus a Run button), which calls the live address and fails, so GitHub emails, if the check-in fails.
+- **Tests:** `src/app/api/keep-awake/route.test.ts` (one read per call over 31 days, failures in plain words without the address or key, the schedules) and `tests/e2e/keep-awake.spec.ts`.
+
 ## The committee pages (Nov 9; dashboard data, but not on the dashboard)
 
 Grant (Nov 9) asked for pages for three club committees built from the dashboard's information. His definitions: **Boathouse** is rowing and the rowing programs; **Membership** is keeping members and onboarding new ones; **Social** is planning, hosting and running events. He chose to **share the overlapping sections in full** (so each committee has more context), **live pages reusing the dashboard's charts**, and then (mid-build) that they must **not be on the dashboard** ("it'll make the dashboard too crowded"): **separate pages, no link in the dashboard's menu**.
