@@ -1,0 +1,23 @@
+name: Keep the club database awake
+
+# The club's Supabase project is on the free plan, which pauses a project after about a week with too little activity.
+# Vercel already calls /api/keep-awake once a day (vercel.json). This is the backup: GitHub calls the same address once a day
+# at a different hour. It needs no secret, because the address only answers "the database answered" or "it did not".
+# If the check-in fails, this run fails and GitHub emails the repository owner, so a pause never comes as a surprise.
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the live site to read one row from the database
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
+            --max-time 60 https://college-club-gamma.vercel.app/api/keep-awake
