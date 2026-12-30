@@ -4,8 +4,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { WithData } from "@/components/DataProvider";
 import { useJson, type JsonState } from "@/components/useJson";
+import { closureNote } from "@/lib/closures";
 import { formatDay } from "@/lib/dates";
-import { listJump, listSize, quarterVsYearAgo, weeklyByQuarter, fmtPct, type EmailData } from "@/lib/mailchimp";
+import { latestFullListEmail, listJump, listSize, quarterVsYearAgo, weeklyByQuarter, fmtPct, type EmailData } from "@/lib/mailchimp";
 import { latestMonth, monthLabel, reconciliationFlags } from "@/lib/membership";
 import { changePct, yearToDate, type ShellData } from "@/lib/shells";
 import type { ReservationData } from "@/lib/reservations";
@@ -135,6 +136,8 @@ function Summary({
     if (latest) dates.push(`membership ${monthLabel(latest)}`);
   }
 
+  const closed = closureNote(`${data.dataThrough.slice(0, 4)}-01-01`, data.dataThrough);
+
   return (
     <>
       <p className="page-sub">
@@ -175,8 +178,8 @@ function Summary({
               value={shellChange === null ? fmtInt(shellNow.outings) : fmtChange(shellChange)}
               lead={
                 shellBefore
-                  ? `${fmtInt(shellNow.outings)} outings so far in ${shellNow.year}, against ${fmtInt(shellBefore.outings)} by the same date in ${shellBefore.year}.`
-                  : `${fmtInt(shellNow.outings)} outings so far in ${shellNow.year}.`
+                  ? `${fmtInt(shellNow.outings)} outings from Jan 1 to ${formatDay(shells.data.through, true)}, against ${fmtInt(shellBefore.outings)} over the same dates in ${shellBefore.year}.`
+                  : `${fmtInt(shellNow.outings)} outings from Jan 1 to ${formatDay(shells.data.through, true)}.`
               }
               detail={
                 rowersNow !== null
@@ -237,7 +240,8 @@ function Summary({
         </div>
 
         <p className="data-dates" data-testid="data-dates">
-          Data through: {dates.join(" · ")}.
+          Data through: {dates.join(" · ")}. The last day can be a part day, because the reports are pulled during it.
+          {closed && <span data-testid="closure-note"> {closed}</span>}
         </p>
         <p className="data-dates" data-testid="roster-note">
           {data.roster.asOf ? `Roster: ${data.roster.source}, ${formatDay(data.roster.asOf, true)}.` : `Roster: ${data.roster.source}.`}
@@ -270,7 +274,7 @@ function EmailCard({ state }: { state: JsonState<EmailData> }) {
   if (state.status !== "ready") return <Pending area="Email" state={state} />;
   const campaigns = state.data.campaigns;
   const points = listSize(campaigns, 30);
-  const latest = points[points.length - 1];
+  const latest = latestFullListEmail(campaigns);
   if (!latest) return <Pending area="Email" state={{ status: "error", message: "No Watercooler sends yet." }} />;
   const jump = listJump(points);
   const q = quarterVsYearAgo(weeklyByQuarter(campaigns), state.data.through);
@@ -282,8 +286,8 @@ function EmailCard({ state }: { state: JsonState<EmailData> }) {
       value={fmtInt(latest.delivered)}
       lead={
         jump
-          ? `people got the latest Watercooler. The list jumped from ${fmtInt(jump.from)} to ${fmtInt(jump.to)} on ${formatDay(jump.on)}, and ${jump.spikesSince} of ${jump.sendsSince} sends since had high unsubscribes.`
-          : "people got the latest Watercooler."
+          ? `people got the latest email to the full list, on ${formatDay(latest.sentOn)}. The list jumped from ${fmtInt(jump.from)} to ${fmtInt(jump.to)} on ${formatDay(jump.on)}, and ${jump.spikesSince} of ${jump.sendsSince} Watercoolers since had high unsubscribes.`
+          : `people got the latest email to the full list, on ${formatDay(latest.sentOn)}.`
       }
       detail={clicks}
       href="/email"

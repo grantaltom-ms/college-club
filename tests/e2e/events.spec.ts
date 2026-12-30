@@ -76,7 +76,7 @@ test.describe("the Events and Marketing page with the table loaded", () => {
       "25 Baseline Thursdays Sep 3 and Sep 17: 27 and 24 entries in the same 4-9 PM window",
       "No door lift despite 34 registered persons - attendees may already be inside, or one swipe admits a group",
     ]);
-    await expect(page.getByTestId("events-summary")).toHaveText("Paid tastings filled best this fall; watch parties barely register — members just come.");
+    await expect(page.getByTestId("events-summary")).toHaveText("Paid tastings and the Holiday Party filled best in fall 2026; watch parties barely register — members just come.");
     // The comparison text sits under the count, in its own line.
     const count = row(page, "BINGO Night").getByRole("cell").nth(7);
     const note = count.locator(".ev-door-note");
@@ -199,7 +199,7 @@ test.describe("the Events and Marketing page with the table loaded", () => {
     await expect(rows).toHaveCount(5);
     await expect(rows.nth(0).getByRole("cell")).toHaveText(["% of members visiting at least monthly", "71% (353 of 497)", "Not set yet — board to set"]);
     await expect(rows.nth(1).getByRole("cell")).toHaveText(["Members with no visit at all in the data", "31", "Not set yet — board to set"]);
-    await expect(rows.nth(2).getByRole("cell")).toHaveText(["Event capacity filled (persons)", "53–78% across Sep–Oct ticketed events", "Not set yet — board to set"]);
+    await expect(rows.nth(2).getByRole("cell")).toHaveText(["Event capacity filled (persons)", "53–78% across 3 paid events held, Sep 10 to Oct 24, 2026", "Not set yet — board to set"]);
     await expect(rows.nth(3).getByRole("cell")).toHaveText(["New members with 3+ visits in their first 90 days", "Not measured yet", "Not set yet — board to set"]);
     await expect(rows.nth(4).getByRole("cell")).toHaveText(["Waitlist", "12", "Not set yet — board to set"]);
     await expect(table.locator("td:nth-child(3)")).toHaveText(Array(5).fill("Not set yet — board to set"));

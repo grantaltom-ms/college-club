@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChartCard } from "@/components/ChartCard";
 import { GroupedColumnChart } from "@/components/GroupedColumnChart";
+import { closureNote } from "@/lib/closures";
 import { formatDay } from "@/lib/dates";
 import { useDashboard } from "@/components/DataProvider";
 import {
@@ -157,6 +158,7 @@ function Reservations({ data: all }: { data: ReservationData }) {
       ? "Each column stacks the chosen types."
       : "Each column stacks every type.";
   const top = summary[0];
+  const closed = closureNote(data.first, data.through);
 
   const peakMonth = months.buckets.filter((b) => b.complete).reduce<Bucket | null>((best, b) => (!best || b.total > best.total ? b : best), null);
   const monthDriver = peakMonth ? driverOf(months.types, months.buckets, peakMonth) : null;
@@ -186,6 +188,7 @@ function Reservations({ data: all }: { data: ReservationData }) {
         Every reservation in iCrew, {formatDay(data.first, true)} to {formatDay(data.through, true)}, by what was reserved. A
         reservation counts on the day and hour it starts.
         {years.length > 1 && ` The iCrew history here runs from ${formatDay(all.first, true)} to ${formatDay(all.through, true)}.`}
+        {closed && <span data-testid="closure-note"> {closed}</span>}
       </p>
       {data.source === "sample" && (
         <p className="sample-banner" role="note">

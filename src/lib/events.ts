@@ -1,3 +1,4 @@
+import { formatDay } from "./dates";
 import type { EventsData, PromotedEvent } from "./types";
 
 /** Events in date order, oldest first. Two on one day keep a steady order by name. */
@@ -18,6 +19,24 @@ export function isUpcoming(event: PromotedEvent): boolean {
 export function capacityFilledPct(event: PromotedEvent): number | null {
   if (event.capacity === null || event.capacity <= 0 || event.rsvpPersons === null) return null;
   return Math.round((event.rsvpPersons / event.capacity) * 100);
+}
+
+/**
+ * How full the paid events that have been held were, lowest to highest, for the Board targets row: "53–100% across 6 paid events
+ * held, Sep 10 to Dec 4, 2026". Worked out from the scoreboard so it moves when an event is added. Free events and events with no
+ * capacity are left out. Null when there is nothing to describe.
+ */
+export function paidCapacityWords(events: PromotedEvent[]): string | null {
+  const held = sortEvents(events).filter(
+    (e) => !isUpcoming(e) && e.priceLabel !== null && e.priceLabel.trim().toLowerCase() !== "free" && capacityFilledPct(e) !== null,
+  );
+  if (held.length === 0) return null;
+  const pcts = held.map((e) => capacityFilledPct(e) as number);
+  const [low, high] = [Math.min(...pcts), Math.max(...pcts)];
+  const first = held[0].date;
+  const last = held[held.length - 1].date;
+  const when = first === last ? formatDay(last, true) : `${formatDay(first, first.slice(0, 4) !== last.slice(0, 4))} to ${formatDay(last, true)}`;
+  return `${low === high ? low : `${low}–${high}`}% across ${held.length} paid ${held.length === 1 ? "event" : "events"} held, ${when}`;
 }
 
 /**

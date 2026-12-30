@@ -61,7 +61,7 @@ The Financials tab reads its own table, filled from the Finance Committee's "CCS
 
 | Tab | Table | Source | Load it with |
 |---|---|---|---|
-| Financials | `finance_monthly` | Board Reporting Packages, Jul 2025–Jul 2026 | `db/finance_monthly.csv` |
+| Financials | `finance_monthly` | Board Reporting Packages, Jul 2025–Nov 2026 | `db/finance_monthly.csv` |
 
 First time: run `db/finance_monthly.sql` in the Supabase SQL editor. To load or refresh: `truncate` the table, then import `db/finance_monthly.csv` with the Supabase Table Editor (an empty note cell loads as null). Until the table is loaded, the Financials tab shows a plain "could not be loaded" message and the rest of the site is unaffected.
 

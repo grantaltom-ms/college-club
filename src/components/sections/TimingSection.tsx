@@ -5,6 +5,7 @@ import { ChartCard } from "@/components/ChartCard";
 import { GroupedColumnChart } from "@/components/GroupedColumnChart";
 import { WithData } from "@/components/DataProvider";
 import { HeatmapChart } from "@/components/HeatmapChart";
+import { closureNote } from "@/lib/closures";
 import { busiestSlots, doorPeriod, doorYears, fmtInt, heatmap, monthComparison, periodRange, weekdaySeries, yearOverYear } from "@/lib/stats";
 import type { DashboardData } from "@/lib/types";
 
@@ -26,6 +27,8 @@ function Timing({ data }: { data: DashboardData }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const year = chosen !== null && years.includes(chosen) ? chosen : years[0];
   const period = doorPeriod(data.door, year);
+
+  const closed = period ? closureNote(period.firstDay, period.lastDay) : "";
 
   const weekdays = weekdaySeries(data.door, year);
   const heat = heatmap(data.door, year);
@@ -86,6 +89,7 @@ function Timing({ data }: { data: DashboardData }) {
       <p className="page-sub">
         Front-door entries{period ? `, ${periodRange(period)}` : ""}. Each entry is one fob tap, so a person who comes
         and goes twice counts twice. Reservations have their own page.
+        {closed && <span data-testid="closure-note"> {closed} The hourly averages still count those days, so they run slightly low.</span>}
       </p>
       {data.source === "sample" && (
         <p className="sample-banner" role="note">

@@ -11,6 +11,7 @@ import {
   fmtPct,
   clickRate,
   listJump,
+  latestFullListEmail,
   listSize,
   openRate,
   quarterVsYearAgo,
@@ -178,7 +179,8 @@ function Email({ data }: { data: EmailData }) {
   const jump = listJump(list);
   const q = quarterVsYearAgo(quarters, data.through);
   const [weekly, other] = groups;
-  const latest = list[list.length - 1];
+  const latest = latestFullListEmail(campaigns);
+  const lastWatercooler = list[list.length - 1];
 
   if (campaigns.length === 0) {
     return <p className="status">No sent emails were found for this audience.</p>;
@@ -208,13 +210,16 @@ function Email({ data }: { data: EmailData }) {
 
       <div className="stack">
         {latest && (
-          <Fold title={`Latest Watercooler: ${fmtInt(latest.delivered)} people`}>
+          <Fold title={`Latest email to the full list: ${fmtInt(latest.delivered)} people`}>
           <section className="hero" aria-label="Headline">
             <p className="hero-number num" data-testid="email-reach">
               {fmtInt(latest.delivered)}
             </p>
             <div className="hero-copy">
-              <p className="hero-lead">people got the latest Watercooler, on {formatDay(latest.sentOn, true)}.</p>
+              <p className="hero-lead">
+                people got the latest email to the full list, “{latest.subject || latest.title}”, on {formatDay(latest.sentOn, true)}.
+                {!latest.weekly && ` The last one titled Watercooler went out ${formatDay(lastWatercooler.sentOn, true)}.`}
+              </p>
               <p className="hero-support" data-testid="email-jump">
                 {jump
                   ? `The list jumped from ${fmtInt(jump.from)} to ${fmtInt(jump.to)} on ${formatDay(jump.on, true)}. ${jump.spikesSince} of the ${jump.sendsSince} Watercoolers since then had more than half a percent of readers unsubscribe.`
