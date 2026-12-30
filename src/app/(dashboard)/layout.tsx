@@ -5,7 +5,7 @@ import { Nav } from "@/components/Nav";
 
 export const metadata: Metadata = {
   title: "CCS member usage",
-  description: "How College Club Seattle members use the club: door entries, boat reservations, and who has gone quiet.",
+  description: "How College Club Seattle members use the club: door entries, reservations, and who has gone quiet.",
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

@@ -5,6 +5,7 @@ import { ColumnChart } from "@/components/ColumnChart";
 import { WithData } from "@/components/DataProvider";
 import { StackedBarChart } from "@/components/StackedBarChart";
 import { useElementWidth } from "@/components/useElementWidth";
+import { closureNote } from "@/lib/closures";
 import { formatDay } from "@/lib/dates";
 import { BAND_COLORS, BAND_LABELS, bandSummary, dataRange, fmtInt, headline, percent, quietByJoined, visitsByType, WORK_DAYS_OFTEN, WORK_DAYS_WEEKLY, workFromClub, workPeriodRange } from "@/lib/stats";
 import { BAND_ORDER, type DashboardData } from "@/lib/types";
@@ -37,13 +38,15 @@ function Visits({ data }: { data: DashboardData }) {
     quietest && steadiest && quietest.key !== steadiest.key
       ? `Members who joined ${quietest.phrase} are the quietest (${quietest.quietShare}% under once a month); those who joined ${steadiest.phrase} are the most regular (${steadiest.quietShare}%)`
       : "Share who visit under once a month, by when they joined";
+  const closed = closureNote(`${data.dataThrough.slice(0, 4)}-01-01`, data.dataThrough);
   const typeNote = (t: (typeof types)[number]) => `${t.quietShare}% under once a month`;
 
   return (
     <>
       <p className="page-sub">
-        {dataRange(data)}. Door entries and boat reservations for {fmtInt(h.total)} paying members.{" "}
+        {dataRange(data)}. Door entries and reservations for {fmtInt(h.total)} paying members.{" "}
         <span data-testid="roster-note">{rosterNote}</span>
+        {closed && <span data-testid="closure-note"> {closed}</span>}
       </p>
       {data.source === "sample" && (
         <p className="sample-banner" role="note">
@@ -71,7 +74,7 @@ function Visits({ data }: { data: DashboardData }) {
               <h2 className="card-title" id="bands-title">
                 {fmtInt(h.regulars)} regulars make {h.regularEntryShare}% of all member door entries
               </h2>
-              <p className="card-sub">Members by how often they visit. A visit is any day with a door entry or a boat or class booking.</p>
+              <p className="card-sub">Members by how often they visit. A visit is any day with a door entry or a reservation of any kind.</p>
             </div>
           </div>
           <div className="bands num" role="table" aria-label="Members by how often they visit">
@@ -212,8 +215,8 @@ function Visits({ data }: { data: DashboardData }) {
             they are shown on their own and left out of the &ldquo;rarely visit&rdquo; counts.
           </p>
           <p>
-            {fmtInt(h.withoutFob)} members have no door fob on file. Their visits show up only when they book a boat or
-            class, so they can look quieter than they are.
+            {fmtInt(h.withoutFob)} members have no door fob on file. Their visits show up only when they make a
+            reservation, so they can look quieter than they are.
           </p>
         </aside>
       </div>

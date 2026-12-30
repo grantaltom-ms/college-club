@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { WithData } from "@/components/DataProvider";
 import { useJson, type JsonState } from "@/components/useJson";
+import { closureNote } from "@/lib/closures";
 import { formatDay } from "@/lib/dates";
-import { listJump, listSize, quarterVsYearAgo, weeklyByQuarter, fmtPct, type EmailData } from "@/lib/mailchimp";
+import { latestFullListEmail, listJump, listSize, quarterVsYearAgo, weeklyByQuarter, fmtPct, type EmailData } from "@/lib/mailchimp";
 import { latestMonth, monthLabel, reconciliationFlags } from "@/lib/membership";
 import { changePct, yearToDate, type ShellData } from "@/lib/shells";
 import type { ReservationData } from "@/lib/reservations";
-import { bookingYearOverYear, fmtInt, headline, workFromClub, workPeriodRange, yearOverYear } from "@/lib/stats";
-import { fmtChange, storyLines } from "@/lib/summary";
+import { bookingMonths, bookingYearOverYear, fmtInt, headline, monthSeries, workFromClub, workPeriodRange, yearOverYear } from "@/lib/stats";
+import { fmtChange, storyLines, unfinishedMonthNote } from "@/lib/summary";
 import type { DashboardData, MembershipData } from "@/lib/types";
 
 /** The iCrew-based "rarely visit" count the board saw before Oct 22, 2026, when the roster switched to QuickBooks. */
@@ -126,6 +127,7 @@ function Summary({
 
   const dates: string[] = [`member visits ${formatDay(data.dataThrough, true)}`];
   const lastDoor = data.door.periods[data.door.periods.length - 1]?.lastDay;
+  const lastBooking = data.totals.filter((t) => t.measure === "icrew_bookings_by_day").reduce((max, t) => (t.key > max ? t.key : max), "");
   if (lastDoor) dates.push(`front door ${formatDay(lastDoor, true)}`);
   if (reservations.status === "ready" && reservations.data.through) dates.push(`reservations ${formatDay(reservations.data.through, true)}`);
   if (shells.status === "ready") dates.push(`shells ${formatDay(shells.data.through, true)}`);
@@ -135,10 +137,12 @@ function Summary({
     if (latest) dates.push(`membership ${monthLabel(latest)}`);
   }
 
+  const closed = closureNote(`${data.dataThrough.slice(0, 4)}-01-01`, data.dataThrough);
+
   return (
     <>
       <p className="page-sub">
-        The numbers the board watches, each against the same dates last year. Open a card for the detail behind it.
+        The numbers the board watches, each against the same part of last year. Open a card for the detail behind it.
       </p>
       {data.source === "sample" && (
         <p className="sample-banner" role="note">
@@ -175,8 +179,8 @@ function Summary({
               value={shellChange === null ? fmtInt(shellNow.outings) : fmtChange(shellChange)}
               lead={
                 shellBefore
-                  ? `${fmtInt(shellNow.outings)} outings so far in ${shellNow.year}, against ${fmtInt(shellBefore.outings)} by the same date in ${shellBefore.year}.`
-                  : `${fmtInt(shellNow.outings)} outings so far in ${shellNow.year}.`
+                  ? `${fmtInt(shellNow.outings)} outings from Jan 1 to ${formatDay(shells.data.through, true)}, against ${fmtInt(shellBefore.outings)} over the same dates in ${shellBefore.year}.`
+                  : `${fmtInt(shellNow.outings)} outings from Jan 1 to ${formatDay(shells.data.through, true)}.`
               }
               detail={
                 rowersNow !== null
@@ -195,7 +199,13 @@ function Summary({
               testId="card-door"
               area="Front-door entries"
               value={fmtChange(door.change)}
-              lead={`${fmtInt(door.thisYear)} entries from ${door.fromLabel} to ${door.toLabel} ${door.year}, against ${fmtInt(door.lastYear)} in ${door.previousYear}.`}
+              lead={`${fmtInt(door.thisYear)} entries from ${door.fromLabel} to ${door.toLabel} ${door.year}, against ${fmtInt(door.lastYear)} in the same months of ${door.previousYear}.`}
+              detail="Each entry is one fob tap at the front door, so someone who comes twice counts twice. Staff taps are left out."
+              note={
+                lastDoor
+                  ? unfinishedMonthNote(monthSeries(data.door, door.year).map((m) => ({ key: m.key, count: m.entries, complete: m.complete })), lastDoor, "entries")
+                  : undefined
+              }
               href="/timing"
               linkText="Timing"
             />
@@ -206,7 +216,8 @@ function Summary({
               testId="card-bookings"
               area="Reservations"
               value={fmtChange(bookings.change)}
-              lead={`${fmtInt(bookings.thisYear)} reservations from ${bookings.fromLabel} to ${bookings.toLabel} ${bookings.year}, against ${fmtInt(bookings.lastYear)} in ${bookings.previousYear}.`}
+              lead={`${fmtInt(bookings.thisYear)} reservations from ${bookings.fromLabel} to ${bookings.toLabel} ${bookings.year}, against ${fmtInt(bookings.lastYear)} in the same months of ${bookings.previousYear}.`}
+              note={unfinishedMonthNote(bookingMonths(data.totals, bookings.year).map((m) => ({ key: m.key, count: m.bookings, complete: m.complete })), lastBooking, "reservations")}
               detail="Every booking in iCrew: gym, dock, shells, rooms, paddle boards and more."
               href="/reservations"
               linkText="Reservations"
@@ -237,7 +248,8 @@ function Summary({
         </div>
 
         <p className="data-dates" data-testid="data-dates">
-          Data through: {dates.join(" · ")}.
+          Data through: {dates.join(" · ")}. The last day can be a part day, because the reports are pulled during it.
+          {closed && <span data-testid="closure-note"> {closed}</span>}
         </p>
         <p className="data-dates" data-testid="roster-note">
           {data.roster.asOf ? `Roster: ${data.roster.source}, ${formatDay(data.roster.asOf, true)}.` : `Roster: ${data.roster.source}.`}
@@ -270,7 +282,7 @@ function EmailCard({ state }: { state: JsonState<EmailData> }) {
   if (state.status !== "ready") return <Pending area="Email" state={state} />;
   const campaigns = state.data.campaigns;
   const points = listSize(campaigns, 30);
-  const latest = points[points.length - 1];
+  const latest = latestFullListEmail(campaigns);
   if (!latest) return <Pending area="Email" state={{ status: "error", message: "No Watercooler sends yet." }} />;
   const jump = listJump(points);
   const q = quarterVsYearAgo(weeklyByQuarter(campaigns), state.data.through);
@@ -282,8 +294,8 @@ function EmailCard({ state }: { state: JsonState<EmailData> }) {
       value={fmtInt(latest.delivered)}
       lead={
         jump
-          ? `people got the latest Watercooler. The list jumped from ${fmtInt(jump.from)} to ${fmtInt(jump.to)} on ${formatDay(jump.on)}, and ${jump.spikesSince} of ${jump.sendsSince} sends since had high unsubscribes.`
-          : "people got the latest Watercooler."
+          ? `people got the latest email to the full list, on ${formatDay(latest.sentOn)}. The list jumped from ${fmtInt(jump.from)} to ${fmtInt(jump.to)} on ${formatDay(jump.on)}, and ${jump.spikesSince} of ${jump.sendsSince} Watercoolers since had high unsubscribes.`
+          : `people got the latest email to the full list, on ${formatDay(latest.sentOn)}.`
       }
       detail={clicks}
       href="/email"

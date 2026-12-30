@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { capacityFilledPct, isUpcoming, sampleEvents, sortEvents } from "./events";
+import { capacityFilledPct, paidCapacityWords, isUpcoming, sampleEvents, sortEvents } from "./events";
 import { parseSeedCsv, seedEventsData, seedRows, SEED_CSV_PATH, SEED_SQL_PATH } from "./events-seed.testkit";
 import type { PromotedEvent } from "./types";
 
@@ -150,6 +150,19 @@ describe("the seed file Grant loads (db/event_scoreboard.csv)", () => {
     ]);
     const pcts = paidHeld.map((e) => capacityFilledPct(e) as number);
     expect([Math.min(...pcts), Math.max(...pcts)]).toEqual([53, 78]);
+  });
+
+  it("words the capacity row from the events themselves: paid, held, with a capacity, and only those", () => {
+    const { events } = seedEventsData();
+    expect(paidCapacityWords(events)).toBe("53–78% across 3 paid events held, Sep 10 to Oct 24, 2026");
+    const party = { ...events[0], name: "Holiday Party", date: "2026-12-04", priceLabel: "$36", capacity: 125, rsvpPersons: 125, status: "held" as const };
+    expect(paidCapacityWords([party, ...events])).toBe("53–100% across 4 paid events held, Sep 10 to Dec 4, 2026");
+    expect(paidCapacityWords([party])).toBe("100% across 1 paid event held, Dec 4, 2026");
+    expect(paidCapacityWords([party, { ...party, name: "January", date: "2027-01-08" }])).toBe("100% across 2 paid events held, Dec 4, 2026 to Jan 8, 2027");
+    for (const left of [{ status: "upcoming" as const }, { priceLabel: "Free" }, { priceLabel: null }, { capacity: null }, { rsvpPersons: null }]) {
+      expect(paidCapacityWords([{ ...party, ...left }])).toBeNull();
+    }
+    expect(paidCapacityWords([])).toBeNull();
   });
 
   it("supports the one-line summary under the table: paid tastings fill best, watch parties barely register", () => {

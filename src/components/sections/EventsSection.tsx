@@ -3,7 +3,7 @@
 import { WithData } from "@/components/DataProvider";
 import { useJson, type JsonState } from "@/components/useJson";
 import { formatDay } from "@/lib/dates";
-import { capacityFilledPct, isUpcoming, sortEvents } from "@/lib/events";
+import { capacityFilledPct, isUpcoming, paidCapacityWords, sortEvents } from "@/lib/events";
 import { monthLabel, sortMonths } from "@/lib/membership";
 import { dataRange, fmtInt, standing } from "@/lib/stats";
 import type { DashboardData, EventsData, MembershipData, MembershipMonth, PromotedEvent } from "@/lib/types";
@@ -14,10 +14,9 @@ import type { DashboardData, EventsData, MembershipData, MembershipMonth, Promot
  * Live since Nov 11, 2026 (Grant asked why the Social committee page still said 550 members as of Sep 27). They were typed in
  * until then, a snapshot of the iCrew list; now they come from the same roster and usage groups as the Summary page (the
  * QuickBooks list), and each card says how far the visit data goes. The waitlist is the latest month of the membership table
- * that has a waitlist count. Only the event capacity row is still written text: it describes the Sep–Oct ticketed events.
+ * that has a waitlist count. The event capacity row is worked out from
+ * the scoreboard above it (Dec 30, 2026), so it moves when an event is added.
  */
-const CAPACITY_NOW = "53–78% across Sep–Oct ticketed events";
-
 /** The waitlist figure: the newest month that has a count, or why there is none (still loading, failed, or no month has one). */
 interface Waitlist {
   month: MembershipMonth | null;
@@ -73,7 +72,7 @@ export function EventsSection() {
         </WithData>
         <TestsWeAreRunning />
         <WithData>
-          {(data) => <BoardTargets data={data} waitlist={waitlist} />}
+          {(data) => <BoardTargets data={data} waitlist={waitlist} capacity={capacityNow(state)} />}
         </WithData>
         <KeepingHonest />
       </div>
@@ -180,7 +179,7 @@ function ScoreboardTable({ events }: { events: PromotedEvent[] }) {
         </table>
       </div>
       <p className="card-sub" data-testid="events-summary">
-        Paid tastings filled best this fall; watch parties barely register — members just come.
+        Paid tastings and the Holiday Party filled best in fall 2026; watch parties barely register — members just come.
       </p>
     </>
   );
@@ -280,12 +279,18 @@ function TestsWeAreRunning() {
   );
 }
 
-function BoardTargets({ data, waitlist }: { data: DashboardData; waitlist: Waitlist }) {
+function capacityNow(state: JsonState<EventsData>): string {
+  if (state.status === "loading") return "—";
+  if (state.status === "error") return "Could not be loaded";
+  return paidCapacityWords(state.data.events) ?? "No paid event with a capacity yet";
+}
+
+function BoardTargets({ data, waitlist, capacity }: { data: DashboardData; waitlist: Waitlist; capacity: string }) {
   const st = standing(data.members);
   const targets = [
     { measure: "% of members visiting at least monthly", now: `${st.monthlyShare}% (${fmtInt(st.monthly)} of ${fmtInt(st.total)})` },
     { measure: "Members with no visit at all in the data", now: fmtInt(st.none) },
-    { measure: "Event capacity filled (persons)", now: CAPACITY_NOW },
+    { measure: "Event capacity filled (persons)", now: capacity },
     { measure: "New members with 3+ visits in their first 90 days", now: "Not measured yet" },
     { measure: "Waitlist", now: waitlist.month ? fmtInt(waitlist.month.waitlist as number) : waitlist.failed ? "Could not be loaded" : "—" },
   ];

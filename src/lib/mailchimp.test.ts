@@ -5,6 +5,7 @@ import {
   extremes,
   filteredSummary,
   isWeekly,
+  latestFullListEmail,
   listSize,
   loadCampaigns,
   quarterOf,
@@ -161,6 +162,21 @@ describe("numbers", () => {
     expect(pts[1].spike).toBe(false);
     expect(pts[0].bounces).toBe(116);
     expect(listSize(list, 10)).toHaveLength(3);
+  });
+
+  it("finds the newest email to the whole list, even when it is not called Watercooler", () => {
+    const weekly = camp({ id: "w", sentOn: "2026-11-17", weekly: true, delivered: 1610 });
+    const members = camp({ id: "members", sentOn: "2026-11-25", weekly: false, delivered: 507 });
+    const holiday = camp({ id: "holiday", sentOn: "2026-12-29", weekly: false, delivered: 1550 });
+    const waitlist = camp({ id: "waitlist", sentOn: "2026-12-30", weekly: false, delivered: 25 });
+    expect(latestFullListEmail([weekly, members, holiday, waitlist])?.id).toBe("holiday");
+    expect(latestFullListEmail([weekly, members])?.id).toBe("w");
+    expect(latestFullListEmail([members])).toBeNull();
+    expect(latestFullListEmail([])).toBeNull();
+    // Exactly at the 80% line counts, one person under does not.
+    const edge = (delivered: number) => camp({ id: "edge", sentOn: "2026-12-01", weekly: false, delivered });
+    expect(latestFullListEmail([weekly, edge(1288)])?.id).toBe("edge");
+    expect(latestFullListEmail([weekly, edge(1287)])?.id).toBe("w");
   });
 
   it("spots Watercooler titles case-insensitively", () => {

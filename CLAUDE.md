@@ -136,6 +136,10 @@ Grant (Dec 9) replaced the old "books more than once a day" guess (`multiBooking
 - **Known limits (said on the card):** the door records arrivals only, so not how long anyone stayed; someone who uses the gym without booking it looks like someone at a desk; iCrew nicknames have to be mapped to door names before counting, or arrivals are over-counted.
 - **Tests:** `workFromClub` and `workPeriodRange` in `src/lib/stats.test.ts`, the row mapper in `src/lib/supabase.test.ts`, and `tests/e2e/visits.spec.ts` (the count, the method one click away, repeated visits, the not-loaded message, the Summary card agreeing).
 
+## Data-range wording and closures (Dec 30; dashboard copy)
+
+Grant (Dec 30) asked that every page state its data range accurately and that nothing be out of date. The club was closed for dry dock Dec 11 to 17, 2026 (no member access), so zeros then are real: `src/lib/closures.ts` holds closures as data and `closureNote` adds a line to the Summary, Visits, Timing and Reservations pages when the data covers one. The email headline is the newest email to the whole list (`latestFullListEmail`), because some weeks it is not titled Watercooler. The Board targets capacity row is worked out from the scoreboard (`paidCapacityWords`). Tests: `closures.test.ts`, `mailchimp.test.ts`, `events.test.ts`, `tests/e2e/data-range.spec.ts`. Financials: October 2026 has no package of its own, so its row comes from the November package's trend sheet. **History is never removed: load files add rows, and anything they replace is told to Grant first.**
+
 ## Keeping the free database awake (Dec 18; a dashboard helper)
 
 Supabase emailed (Dec 18) that the club's free project `hgjcnuwxhemynnvsnmou` would be paused after more than 7 days of low activity. Grant chose a free daily check-in over upgrading to Pro.

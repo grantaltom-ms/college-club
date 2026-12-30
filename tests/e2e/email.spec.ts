@@ -77,7 +77,7 @@ test("the tiles start folded and open and close like dropdowns, again and again"
   await page.goto("/email");
   const summaries = page.locator(".fold-summary");
   await expect(summaries).toHaveText([
-    /^Latest Watercooler: [\d,]+ people$/,
+    /^Latest email to the full list: [\d,]+ people$/,
     /^List size, last \d+ Watercoolers$/,
     "Weekly Watercooler against everything else",
     "Watercooler click rate by quarter",

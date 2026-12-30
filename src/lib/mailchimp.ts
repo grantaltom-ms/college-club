@@ -206,6 +206,17 @@ export function listSize(campaigns: Campaign[], count: number): ListPoint[] {
     }));
 }
 
+/**
+ * The newest email that went to the whole list, whatever it was called. In some weeks the Tuesday email goes out under
+ * another title ("Happy New Year!"), so the last Watercooler can be weeks old. An email counts as whole-list when it
+ * reached at least 80% as many people as the last Watercooler; smaller sends (members only, a waitlist) do not.
+ */
+export function latestFullListEmail(campaigns: Campaign[]): Campaign | null {
+  const weekly = campaigns.filter((c) => c.weekly).at(-1);
+  if (!weekly) return null;
+  return campaigns.filter((c) => c.weekly || c.delivered >= weekly.delivered * 0.8).at(-1) ?? weekly;
+}
+
 export interface ListJump {
   /** Delivered on the Watercooler before the jump and on the first one after it. */
   from: number;
