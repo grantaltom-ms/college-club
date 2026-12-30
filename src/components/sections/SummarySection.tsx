@@ -10,8 +10,8 @@ import { latestFullListEmail, listJump, listSize, quarterVsYearAgo, weeklyByQuar
 import { latestMonth, monthLabel, reconciliationFlags } from "@/lib/membership";
 import { changePct, yearToDate, type ShellData } from "@/lib/shells";
 import type { ReservationData } from "@/lib/reservations";
-import { bookingYearOverYear, fmtInt, headline, workFromClub, workPeriodRange, yearOverYear } from "@/lib/stats";
-import { fmtChange, storyLines } from "@/lib/summary";
+import { bookingMonths, bookingYearOverYear, fmtInt, headline, monthSeries, workFromClub, workPeriodRange, yearOverYear } from "@/lib/stats";
+import { fmtChange, storyLines, unfinishedMonthNote } from "@/lib/summary";
 import type { DashboardData, MembershipData } from "@/lib/types";
 
 /** The iCrew-based "rarely visit" count the board saw before Oct 22, 2026, when the roster switched to QuickBooks. */
@@ -127,6 +127,7 @@ function Summary({
 
   const dates: string[] = [`member visits ${formatDay(data.dataThrough, true)}`];
   const lastDoor = data.door.periods[data.door.periods.length - 1]?.lastDay;
+  const lastBooking = data.totals.filter((t) => t.measure === "icrew_bookings_by_day").reduce((max, t) => (t.key > max ? t.key : max), "");
   if (lastDoor) dates.push(`front door ${formatDay(lastDoor, true)}`);
   if (reservations.status === "ready" && reservations.data.through) dates.push(`reservations ${formatDay(reservations.data.through, true)}`);
   if (shells.status === "ready") dates.push(`shells ${formatDay(shells.data.through, true)}`);
@@ -141,7 +142,7 @@ function Summary({
   return (
     <>
       <p className="page-sub">
-        The numbers the board watches, each against the same dates last year. Open a card for the detail behind it.
+        The numbers the board watches, each against the same part of last year. Open a card for the detail behind it.
       </p>
       {data.source === "sample" && (
         <p className="sample-banner" role="note">
@@ -198,7 +199,13 @@ function Summary({
               testId="card-door"
               area="Front-door entries"
               value={fmtChange(door.change)}
-              lead={`${fmtInt(door.thisYear)} entries from ${door.fromLabel} to ${door.toLabel} ${door.year}, against ${fmtInt(door.lastYear)} in ${door.previousYear}.`}
+              lead={`${fmtInt(door.thisYear)} entries from ${door.fromLabel} to ${door.toLabel} ${door.year}, against ${fmtInt(door.lastYear)} in the same months of ${door.previousYear}.`}
+              detail="Each entry is one fob tap at the front door, so someone who comes twice counts twice. Staff taps are left out."
+              note={
+                lastDoor
+                  ? unfinishedMonthNote(monthSeries(data.door, door.year).map((m) => ({ key: m.key, count: m.entries, complete: m.complete })), lastDoor, "entries")
+                  : undefined
+              }
               href="/timing"
               linkText="Timing"
             />
@@ -209,7 +216,8 @@ function Summary({
               testId="card-bookings"
               area="Reservations"
               value={fmtChange(bookings.change)}
-              lead={`${fmtInt(bookings.thisYear)} reservations from ${bookings.fromLabel} to ${bookings.toLabel} ${bookings.year}, against ${fmtInt(bookings.lastYear)} in ${bookings.previousYear}.`}
+              lead={`${fmtInt(bookings.thisYear)} reservations from ${bookings.fromLabel} to ${bookings.toLabel} ${bookings.year}, against ${fmtInt(bookings.lastYear)} in the same months of ${bookings.previousYear}.`}
+              note={unfinishedMonthNote(bookingMonths(data.totals, bookings.year).map((m) => ({ key: m.key, count: m.bookings, complete: m.complete })), lastBooking, "reservations")}
               detail="Every booking in iCrew: gym, dock, shells, rooms, paddle boards and more."
               href="/reservations"
               linkText="Reservations"

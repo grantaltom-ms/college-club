@@ -14,10 +14,14 @@ export interface Closure {
 
 export const CLOSURES: readonly Closure[] = [{ from: "2026-12-11", through: "2026-12-17", reason: "dry dock" }];
 
+/** The closures that touch these days, both ends included. */
+export function closuresBetween(first: string, through: string, closures: readonly Closure[] = CLOSURES): Closure[] {
+  return closures.filter((c) => c.from <= through && c.through >= first);
+}
+
 /** One plain sentence for each closure the dates touch, or "" when there is none. Days are YYYY-MM-DD, both ends included. */
 export function closureNote(first: string, through: string, closures: readonly Closure[] = CLOSURES): string {
-  return closures
-    .filter((c) => c.from <= through && c.through >= first)
+  return closuresBetween(first, through, closures)
     .map((c) => `The club was closed for ${c.reason} from ${formatDay(c.from)} to ${formatDay(c.through, true)}, so there is little or no activity on those days.`)
     .join(" ");
 }

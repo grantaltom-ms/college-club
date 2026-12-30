@@ -73,3 +73,19 @@ test("the Summary's shell card names the last day of its own data, not 'so far'"
   await expect(card).toContainText("over the same dates in 2025.");
   await expect(card).not.toContainText("so far");
 });
+
+test("the front-door card says which months it compares, what an entry is, and how the unfinished month stands", async ({ page }) => {
+  await mockAll(page);
+  const data = sampleData();
+  data.dataThrough = "2026-12-30";
+  data.door.periods = data.door.periods.map((p) => (p.year === 2026 ? { ...p, lastDay: "2026-12-30" } : p));
+  data.door.months = [...data.door.months.filter((m) => !(m.year === 2026 && m.month === 12)), { ...data.door.months[0], year: 2026, month: 12, allEntries: 1245 }];
+  await page.route("**/api/dashboard", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(data) }));
+  await page.goto("/");
+  const card = page.getByTestId("card-door");
+  await expect(card).toContainText("in the same months of 2025.");
+  await expect(card).toContainText("Each entry is one fob tap at the front door");
+  await expect(page.getByTestId("card-door-note")).toHaveText(
+    "Full months only. December so far: 1,245 entries through Dec 30, with the club closed Dec 11 to Dec 17 for dry dock. It joins the comparison when the month is over.",
+  );
+});
